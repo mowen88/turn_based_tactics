@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="CombatRules" format=3 uid="uid://rw4o2gle0w6j"]
+
+[ext_resource type="Script" uid="uid://cromqlxxoowg" path="res://states/game_state/rules/combat_rules.gd" id="1_75uxf"]
+
+[resource]
+script = ExtResource("1_75uxf")
+metadata/_custom_type_script = "uid://cromqlxxoowg"

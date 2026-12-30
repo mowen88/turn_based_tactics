@@ -1,0 +1,46 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://8pvmygxno3im"]
+
+[ext_resource type="Texture2D" uid="uid://b2xhfnh2i1bp1" path="res://assets/game_sprites/british/spritesheets/light_cavalry/charging.png" id="1_4h2uk"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8ry23"]
+atlas = ExtResource("1_4h2uk")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h6mru"]
+atlas = ExtResource("1_4h2uk")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_baxa3"]
+atlas = ExtResource("1_4h2uk")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_bcajg"]
+atlas = ExtResource("1_4h2uk")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_870wl"]
+atlas = ExtResource("1_4h2uk")
+region = Rect2(256, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8ry23")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h6mru")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_baxa3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_bcajg")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_870wl")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 12.0
+}]

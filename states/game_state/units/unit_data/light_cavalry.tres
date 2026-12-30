@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://bufdl0sadeicm"]
+
+[ext_resource type="Script" uid="uid://ceyptlymrwt5w" path="res://states/game_state/units/unit_data/unit_data.gd" id="1_e76d3"]
+[ext_resource type="SpriteFrames" uid="uid://8pvmygxno3im" path="res://assets/game_sprites/british/spritesheet_data/light_cavalry_frames.tres" id="2_n1p1f"]
+
+[resource]
+script = ExtResource("1_e76d3")
+id = &"light _cavalry"
+display_name = "Light Cavalry"
+sprite_frames = ExtResource("2_n1p1f")
+move_type = 1
+move_range = 6
+max_hp = 200
+cost = 600
+can_capture = false
+debug_color = Color(0.4509804, 0.39215687, 0.9019608, 1)
+metadata/_custom_type_script = "uid://ceyptlymrwt5w"

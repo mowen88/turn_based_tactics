@@ -1,0 +1,14 @@
+[gd_resource type="Theme" format=3 uid="uid://dg4s4ry2cmknr"]
+
+[ext_resource type="FontFile" uid="uid://df6pa1dgn068w" path="res://UI/homespun.ttf" id="1_it55r"]
+
+[resource]
+Button/font_sizes/font_size = 10
+Button/fonts/font = ExtResource("1_it55r")
+Label/font_sizes/font_size = 10
+Label/fonts/font = ExtResource("1_it55r")
+PopupMenu/font_sizes/font_separator_size = 10
+PopupMenu/font_sizes/font_size = 10
+PopupMenu/font_sizes/title_font_size = 10
+PopupMenu/fonts/font = ExtResource("1_it55r")
+PopupMenu/fonts/title_font = ExtResource("1_it55r")

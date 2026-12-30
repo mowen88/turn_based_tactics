@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://5c37u02koqjc"]
+
+[ext_resource type="Script" uid="uid://dsylvxt3n3n18" path="res://states/game_state/units/unit_actor_scene/unit_actor.gd" id="1_cvf3n"]
+[ext_resource type="Texture2D" uid="uid://cscg0tdbyjrap" path="res://assets/game_sprites/infantry_shadow.png" id="2_gknsk"]
+[ext_resource type="SpriteFrames" uid="uid://d4cnpr6moy5qi" path="res://assets/game_sprites/british/spritesheet_data/line_infantry_frames.tres" id="2_nu51p"]
+
+[node name="UnitActor" type="Node2D" unique_id=677868600]
+script = ExtResource("1_cvf3n")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=964095189]
+modulate = Color(1, 1, 1, 0.5019608)
+position = Vector2(0, 2)
+texture = ExtResource("2_gknsk")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1685331451]
+position = Vector2(0, -10)
+sprite_frames = ExtResource("2_nu51p")
+animation = &"idle"

@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://v5l6yv4hhyn1"]
+
+[ext_resource type="Script" uid="uid://df3roiuy6ox5j" path="res://states/game_state/tile_info_layer.gd" id="1_uc2tr"]
+[ext_resource type="Theme" uid="uid://dg4s4ry2cmknr" path="res://UI/ui_theme.tres" id="2_vxxu5"]
+
+[node name="TileInfoLayer" type="CanvasLayer" unique_id=380570025]
+script = ExtResource("1_uc2tr")
+
+[node name="Backdrop" type="Control" parent="." unique_id=1541900649]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TileInfoPanel" type="PanelContainer" parent="Backdrop" unique_id=1133586564]
+custom_minimum_size = Vector2(100, 200)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -50.0
+offset_top = -100.0
+offset_right = 50.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+pivot_offset_ratio = Vector2(0.5, 0.5)
+mouse_filter = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Backdrop/TileInfoPanel" unique_id=1841375851]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="TerrainDataLabel" type="Label" parent="Backdrop/TileInfoPanel/VBoxContainer" unique_id=988606101]
+layout_mode = 2
+theme = ExtResource("2_vxxu5")
+horizontal_alignment = 1
+
+[node name="UnitDataLabel" type="Label" parent="Backdrop/TileInfoPanel/VBoxContainer" unique_id=808342730]
+layout_mode = 2
+theme = ExtResource("2_vxxu5")
+horizontal_alignment = 1
+
+[node name="CloseLabel" type="Label" parent="Backdrop/TileInfoPanel/VBoxContainer" unique_id=1702511128]
+layout_mode = 2
+theme = ExtResource("2_vxxu5")
+text = "Close X"
+horizontal_alignment = 1

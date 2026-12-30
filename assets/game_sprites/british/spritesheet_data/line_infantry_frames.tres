@@ -1,0 +1,74 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://d4cnpr6moy5qi"]
+
+[ext_resource type="Texture2D" uid="uid://bes5nu4nqyifp" path="res://assets/game_sprites/british/spritesheets/line_infantry/charging.png" id="1_mvu5k"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4rnnc"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3k7lf"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vjit5"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(96, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f25kt"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gir5h"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(192, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h6rvj"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(240, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1xfgq"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(288, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_itwhm"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(336, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_53ex3"]
+atlas = ExtResource("1_mvu5k")
+region = Rect2(384, 0, 48, 48)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4rnnc")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_3k7lf")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vjit5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f25kt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gir5h")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h6rvj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1xfgq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_itwhm")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_53ex3")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 12.0
+}]
