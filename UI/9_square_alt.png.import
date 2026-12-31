@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oh1vn127cgwk"
-path="res://.godot/imported/tileset_0.png-2dbf808d25037a8eb09f56a748bb837a.ctex"
+uid="uid://b2b50jhk2erg0"
+path="res://.godot/imported/9_square_alt.png-3c2064755b7a5d75c06c55a820729b14.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://states/game_state/terrain_data/tileset_0.png"
-dest_files=["res://.godot/imported/tileset_0.png-2dbf808d25037a8eb09f56a748bb837a.ctex"]
+source_file="res://UI/9_square_alt.png"
+dest_files=["res://.godot/imported/9_square_alt.png-3c2064755b7a5d75c06c55a820729b14.ctex"]
 
 [params]
 

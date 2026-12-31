@@ -17,7 +17,7 @@ const DIRS: Array[Vector2i] = [
 ]
 
 @export var map_size: Vector2i = Vector2i(20, 15)
-@export var tile_size: int = 24
+@export var tile_size: int = 32
 @export var show_grid_lines: bool = true
 @export var draw_debug_tiles: bool = false
 @export var ground_layer: TileMapLayer
@@ -152,49 +152,8 @@ func _make_fallback_terrain(id: StringName = &"plain") -> TerrainData:
 	var t := TerrainData.new()
 	t.id = id
 	t.display_name = String(id).capitalize()
-	t.move_costs = {
-		TerrainData.MoveType.FOOT: 1,
-		TerrainData.MoveType.HOOVES: 1,
-		TerrainData.MoveType.WHEELS: 1,
-	}
-	match id:
-		&"plain", &"plains":
-			t.defense_stars = 1
-			t.debug_color = Color(0.38, 0.62, 0.30)
-		&"road":
-			t.defense_stars = 0
-			t.debug_color = Color(0.68, 0.60, 0.45)
-		&"wood", &"woods":
-			t.defense_stars = 2
-			t.move_costs[TerrainData.MoveType.FOOT] = 2
-			t.move_costs[TerrainData.MoveType.HOOVES] = 2
-			t.move_costs[TerrainData.MoveType.WHEELS] = -1
-			t.debug_color = Color(0.18, 0.42, 0.22)
-		&"mountain":
-			t.defense_stars = 4
-			t.blocks_los = true
-			t.move_costs[TerrainData.MoveType.FOOT] = 2
-			t.move_costs[TerrainData.MoveType.HOOVES] = 2
-			t.move_costs[TerrainData.MoveType.WHEELS] = -1
-			t.debug_color = Color(0.46, 0.44, 0.42)
-		&"building":
-			t.defense_stars = 3
-			t.debug_color = Color(0.75, 0.72, 0.66)
-		&"ruin":
-			t.defense_stars = 2
-			t.debug_color = Color(0.55, 0.52, 0.46)
-		&"shore":
-			t.defense_stars = 1
-			t.debug_color = Color(0.78, 0.72, 0.50)
-		&"water":
-			t.defense_stars = 0
-			t.move_costs[TerrainData.MoveType.FOOT] = 3
-			t.move_costs[TerrainData.MoveType.HOOVES] = 3
-			t.move_costs[TerrainData.MoveType.WHEELS] = -1
-			t.debug_color = Color(0.18, 0.42, 0.72)
-		&"bridge":
-			t.defense_stars = 0
-			t.debug_color = Color(0.52, 0.34, 0.20)
+	if id == &"mountain":
+		t.blocks_los = true
 	return t
 
 func select_unit(unit: UnitActor) -> void:
@@ -212,8 +171,8 @@ func get_attackable_enemies_from(unit: UnitActor, from_cell: Vector2i) -> Array[
 	var targets: Array[Vector2i] = []
 	if unit == null or unit.data == null:
 		return targets
-	var min_rng: int = unit.data.min_range
-	var max_rng: int = unit.data.max_range
+	var min_rng: int = unit.data.min_attack_range
+	var max_rng: int = unit.data.max_attack_range
 	for y in range(from_cell.y - max_rng, from_cell.y + max_rng + 1):
 		for x in range(from_cell.x - max_rng, from_cell.x + max_rng + 1):
 			var target := Vector2i(x, y)
@@ -235,8 +194,8 @@ func get_attack_launch_candidates(unit: UnitActor, target_cell: Vector2i) -> Arr
 	var candidates: Array[Vector2i] = []
 	if unit == null or unit.data == null:
 		return candidates
-	var min_rng: int = unit.data.min_range
-	var max_rng: int = unit.data.max_range
+	var min_rng: int = unit.data.min_attack_range
+	var max_rng: int = unit.data.max_attack_range
 
 	for cell: Vector2i in reachable_cells.keys():
 		if cell != unit.grid_pos and is_occupied(cell):
@@ -269,8 +228,8 @@ func _compute_attack_tiles(unit: UnitActor) -> void:
 	if unit == null or unit.data == null or unit.has_acted:
 		return
 
-	var min_rng: int = unit.data.min_range
-	var max_rng: int = unit.data.max_range
+	var min_rng: int = unit.data.min_attack_range
+	var max_rng: int = unit.data.max_attack_range
 	var origins: Array[Vector2i] = [unit.grid_pos]
 	for cell: Vector2i in reachable_cells.keys():
 		if cell != unit.grid_pos and not is_occupied(cell):
@@ -403,13 +362,23 @@ func world_to_grid(world_pos: Vector2) -> Vector2i:
 func get_terrain(cell: Vector2i) -> TerrainData: return tiles.get(cell, null)
 func get_display_terrain(cell: Vector2i) -> TerrainData:
 	return get_terrain(cell) if in_bounds(cell) else (border_terrain if in_extended_bounds(cell) else null)
-func get_move_cost(cell: Vector2i, move_type: TerrainData.MoveType) -> int:
+
+func get_move_cost(cell: Vector2i, move_type: UnitData.MoveType) -> int:
 	var t := get_terrain(cell)
 	if t == null:
 		return -1
-	if t.has_method(&"get_move_cost"):
-		return t.get_move_cost(move_type)
-	return 1
+	var terrain_move_type := _to_terrain_move_type(move_type)
+	return t.get_move_cost(terrain_move_type)
+
+func _to_terrain_move_type(move_type: UnitData.MoveType) -> TerrainData.MoveType:
+	match move_type:
+		UnitData.MoveType.MOUNTED:
+			return TerrainData.MoveType.MOUNTED
+		UnitData.MoveType.WHEELS:
+			return TerrainData.MoveType.WHEELS
+		_:
+			return TerrainData.MoveType.FOOT
+
 func get_unit(cell: Vector2i) -> UnitActor: return units.get(cell, null)
 func is_occupied(cell: Vector2i) -> bool: return units.has(cell)
 

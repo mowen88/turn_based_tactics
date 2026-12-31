@@ -1,14 +1,36 @@
 [gd_resource type="Theme" format=3 uid="uid://dg4s4ry2cmknr"]
 
-[ext_resource type="FontFile" uid="uid://df6pa1dgn068w" path="res://UI/homespun.ttf" id="1_it55r"]
+[ext_resource type="FontFile" uid="uid://cn56f8jwyw608" path="res://UI/fonts/FantasyDraft.ttf" id="1_it55r"]
+[ext_resource type="Texture2D" uid="uid://c12ys185ty3t" path="res://UI/9_square_menu.png" id="2_p8160"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_p8160"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_it55r"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+texture = ExtResource("2_p8160")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 16.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
 
 [resource]
-Button/font_sizes/font_size = 10
+default_font_size = 16
+Button/font_sizes/font_size = 16
 Button/fonts/font = ExtResource("1_it55r")
-Label/font_sizes/font_size = 10
+Label/font_sizes/font_size = 16
 Label/fonts/font = ExtResource("1_it55r")
-PopupMenu/font_sizes/font_separator_size = 10
-PopupMenu/font_sizes/font_size = 10
-PopupMenu/font_sizes/title_font_size = 10
+PopupMenu/colors/font_color = Color(0.78039217, 0.83137256, 0.88235295, 1)
+PopupMenu/colors/font_hover_color = Color(1, 1, 1, 1)
+PopupMenu/constants/v_separation = 12
+PopupMenu/font_sizes/font_separator_size = 16
+PopupMenu/font_sizes/font_size = 16
+PopupMenu/font_sizes/title_font_size = 16
 PopupMenu/fonts/font = ExtResource("1_it55r")
 PopupMenu/fonts/title_font = ExtResource("1_it55r")
+PopupMenu/styles/hover = SubResource("StyleBoxEmpty_p8160")
+PopupMenu/styles/panel = SubResource("StyleBoxTexture_it55r")

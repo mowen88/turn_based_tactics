@@ -1,10 +1,10 @@
 [gd_resource type="TileSet" format=3 uid="uid://c5o65y8t3r7fu"]
 
-[ext_resource type="Texture2D" uid="uid://oh1vn127cgwk" path="res://states/game_state/terrain_data/tileset_0.png" id="1_ffbhd"]
+[ext_resource type="Texture2D" uid="uid://oh1vn127cgwk" path="res://assets/tilesets/tileset_0.png" id="1_rlrdu"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_nrlm7"]
-texture = ExtResource("1_ffbhd")
-texture_region_size = Vector2i(24, 24)
+texture = ExtResource("1_rlrdu")
+texture_region_size = Vector2i(32, 32)
 0:0/0 = 0
 0:0/0/custom_data_0 = "plain"
 1:0/0 = 0
@@ -25,7 +25,7 @@ texture_region_size = Vector2i(24, 24)
 2:2/0/custom_data_0 = "ruin"
 
 [resource]
-tile_size = Vector2i(24, 24)
+tile_size = Vector2i(32, 32)
 custom_data_layer_0/name = "terrain_id"
 custom_data_layer_0/type = 4
 sources/2 = SubResource("TileSetAtlasSource_nrlm7")
