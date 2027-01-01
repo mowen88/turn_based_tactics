@@ -379,6 +379,12 @@ func _to_terrain_move_type(move_type: UnitData.MoveType) -> TerrainData.MoveType
 		_:
 			return TerrainData.MoveType.FOOT
 
+func is_cell_passable_for_retreat(cell: Vector2i, move_type: UnitData.MoveType = UnitData.MoveType.FOOT) -> bool:
+	if not in_bounds(cell) or is_occupied(cell):
+		return false
+	var cost := get_move_cost(cell, move_type)
+	return cost >= 0 and cost < 99
+
 func get_unit(cell: Vector2i) -> UnitActor: return units.get(cell, null)
 func is_occupied(cell: Vector2i) -> bool: return units.has(cell)
 
@@ -400,3 +406,10 @@ func move_unit(from: Vector2i, to: Vector2i) -> void:
 	unit.grid_pos = to
 	unit.global_position = grid_to_world(to)
 	unit.queue_redraw()
+
+func remove_unit_at(cell: Vector2i) -> void:
+	var unit: UnitActor = units.get(cell, null)
+	units.erase(cell)
+	if unit != null and is_instance_valid(unit):
+		unit.queue_free()
+	_request_redraw()

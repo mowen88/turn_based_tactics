@@ -3,11 +3,10 @@ extends Node
 
 enum Phase {
 	IDLE,
-	SELECTING_ACTION_TILE,     # Steps 1-3: tiles + arrow visible
-	ATTACK_DAMAGE_PREVIEW,     # Step 4a: damage popup shown, tiles + arrow visible
-	MENU_ATTACK_WAIT_CANCEL,     # Step 4b / Step 7: menu open, tiles + arrow hidden
-	MENU_WAIT_CANCEL,            # Step 6: move-only menu open, tiles + arrow hidden
-	PENDING_TARGET_SELECTION,    # Step 7 -> Attack: crimson pending targets highlighted
+	SELECTING_ACTION_TILE,     # Tiles, arrow, and hover attack preview
+	MENU_ATTACK_WAIT_CANCEL,     # Menu open, tiles + arrow hidden
+	MENU_WAIT_CANCEL,            # Move-only menu open, tiles + arrow hidden
+	PENDING_TARGET_SELECTION,    # Crimson pending targets highlighted
 }
 
 signal move_menu_requested(
@@ -39,6 +38,7 @@ signal action_ui_cleared()
 
 @export var board: GridBoard
 @export var camera: Camera
+@export var touch_preview_mode: bool = false
 
 var phase: Phase = Phase.IDLE
 var staged_move_cell: Vector2i = Vector2i(-1, -1)
@@ -48,6 +48,7 @@ var staged_attack_kind: String = "FIRE"
 var move_attack_targets: Array[Vector2i] = []
 var input_locked: bool = false
 var _resolving_action: bool = false
+var _last_hover_preview_cell: Vector2i = Vector2i(-1, -1)
 
 func _ready() -> void:
 	if board == null and get_parent() is GridBoard:
@@ -58,7 +59,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion:
-		_handle_hover(_screen_to_grid(event.position))
+		if not touch_preview_mode:
+			_handle_hover(_screen_to_grid(event.position))
 		return
 
 	if event is InputEventMouseButton and event.pressed:
@@ -77,6 +79,27 @@ func _screen_to_grid(screen_pos: Vector2) -> Vector2i:
 func _is_extended_bounds(cell: Vector2i) -> bool:
 	return board.in_extended_bounds(cell) if board.has_method(&"in_extended_bounds") else board.in_bounds(cell)
 
+func _is_adjacent_cell(from_cell: Vector2i, target_cell: Vector2i) -> bool:
+	return absi(target_cell.x - from_cell.x) + absi(target_cell.y - from_cell.y) == 1
+
+func _filter_adjacent_cells(from_cell: Vector2i, cells: Array[Vector2i]) -> Array[Vector2i]:
+	var filtered: Array[Vector2i] = []
+	for cell: Vector2i in cells:
+		if _is_adjacent_cell(from_cell, cell):
+			filtered.append(cell)
+	return filtered
+
+func _resolve_launch_cell(unit: UnitActor, target_cell: Vector2i) -> Vector2i:
+	if board.in_bounds(staged_move_cell):
+		return staged_move_cell
+	if board.in_bounds(staged_launch_cell):
+		return staged_launch_cell
+	if unit != null and board.has_method(&"get_best_attack_launch_cell"):
+		var best: Vector2i = board.get_best_attack_launch_cell(unit, target_cell)
+		if board.in_bounds(best):
+			return best
+	return unit.grid_pos if unit != null else Vector2i(-1, -1)
+
 func _handle_hover(cell: Vector2i) -> void:
 	board.hovered_cell = cell
 
@@ -88,16 +111,46 @@ func _handle_hover(cell: Vector2i) -> void:
 			if enemy != null and board.attack_cells.has(cell):
 				board.set_path_preview_for_target(cell)
 				board.set_overlay_visibility(true, true, [])
-			elif board.reachable_cells.has(cell) and not board.is_occupied(cell):
+				_emit_hover_preview(cell, enemy, board.get_best_attack_launch_cell(board.selected_unit, cell))
+				return
+
+			_clear_hover_preview()
+			if board.reachable_cells.has(cell) and not board.is_occupied(cell):
 				board._update_path_preview(cell)
 				board.set_overlay_visibility(true, true, [])
 			else:
 				board.set_overlay_visibility(true, false, [])
 		else:
+			_clear_hover_preview()
 			board.set_overlay_visibility(true, false, [])
 		return
 
+	if phase == Phase.PENDING_TARGET_SELECTION and board.selected_unit != null:
+		var enemy := _enemy_at(cell)
+		if enemy != null and move_attack_targets.has(cell):
+			var launch := _resolve_launch_cell(board.selected_unit, cell)
+			_emit_hover_preview(cell, enemy, launch, staged_attack_kind)
+		else:
+			_clear_hover_preview()
+		board._request_redraw()
+		return
+
 	board._request_redraw()
+
+func _emit_hover_preview(cell: Vector2i, enemy: UnitActor, launch_cell: Vector2i, forced_kind: String = "") -> void:
+	if cell == _last_hover_preview_cell:
+		return
+	_last_hover_preview_cell = cell
+	var kind := forced_kind
+	if kind == "":
+		var caps := _get_attack_capabilities(board.selected_unit, launch_cell, cell)
+		kind = "CHARGE" if (caps.can_charge and not caps.can_fire) else "FIRE"
+	attack_damage_popup_requested.emit(board.selected_unit, cell, enemy, launch_cell, kind)
+
+func _clear_hover_preview() -> void:
+	if _last_hover_preview_cell != Vector2i(-1, -1):
+		_last_hover_preview_cell = Vector2i(-1, -1)
+		action_ui_cleared.emit()
 
 func _handle_right_click(cell: Vector2i) -> void:
 	cancel_to_idle()
@@ -109,7 +162,6 @@ func _handle_right_click(cell: Vector2i) -> void:
 func _handle_left_click(cell: Vector2i) -> void:
 	if not board.in_bounds(cell):
 		match phase:
-			Phase.ATTACK_DAMAGE_PREVIEW, \
 			Phase.MENU_ATTACK_WAIT_CANCEL, \
 			Phase.MENU_WAIT_CANCEL, \
 			Phase.PENDING_TARGET_SELECTION:
@@ -122,33 +174,20 @@ func _handle_left_click(cell: Vector2i) -> void:
 	board.cell_clicked.emit(cell)
 
 	match phase:
-		Phase.ATTACK_DAMAGE_PREVIEW:
-			if cell == staged_target_cell:
-				var enemy := _enemy_at(cell)
-				if enemy != null:
-					var caps := _get_attack_capabilities(board.selected_unit, staged_launch_cell, cell)
-					phase = Phase.MENU_ATTACK_WAIT_CANCEL
-					board.set_overlay_visibility(false, false, [])
-					attack_menu_requested.emit(
-						board.selected_unit,
-						cell,
-						enemy,
-						staged_launch_cell,
-						caps.can_fire,
-						caps.can_charge
-					)
-					return
-			_return_to_tile_selection()
-
 		Phase.MENU_ATTACK_WAIT_CANCEL, Phase.MENU_WAIT_CANCEL:
 			_return_to_tile_selection()
 
 		Phase.PENDING_TARGET_SELECTION:
 			if move_attack_targets.has(cell):
+				var attacker := board.selected_unit
+				var launch := _resolve_launch_cell(attacker, cell)
+				if staged_attack_kind == "CHARGE" and (attacker.in_square or not _is_adjacent_cell(launch, cell)):
+					_return_to_tile_selection()
+					return
 				var enemy := _enemy_at(cell)
 				if enemy != null:
 					_resolving_action = true
-					_execute_move_and_attack(staged_move_cell, cell, enemy, staged_attack_kind)
+					_execute_move_and_attack(launch, cell, enemy, staged_attack_kind)
 					_resolving_action = false
 					return
 			_return_to_tile_selection()
@@ -161,12 +200,14 @@ func _handle_left_click(cell: Vector2i) -> void:
 					staged_move_cell = Vector2i(-1, -1)
 					staged_target_cell = cell
 					staged_launch_cell = board.get_best_attack_launch_cell(unit, cell)
+					if board.in_bounds(staged_launch_cell):
+						staged_move_cell = staged_launch_cell
 					var caps := _get_attack_capabilities(unit, staged_launch_cell, cell)
 					staged_attack_kind = "CHARGE" if (caps.can_charge and not caps.can_fire) else "FIRE"
-					board.set_path_preview_for_target(cell, staged_launch_cell)
-					board.set_overlay_visibility(true, true, [])
-					phase = Phase.ATTACK_DAMAGE_PREVIEW
-					attack_damage_popup_requested.emit(unit, cell, enemy, staged_launch_cell, staged_attack_kind)
+					_last_hover_preview_cell = Vector2i(-1, -1)
+					phase = Phase.MENU_ATTACK_WAIT_CANCEL
+					board.set_overlay_visibility(false, false, [])
+					attack_menu_requested.emit(unit, cell, enemy, staged_launch_cell, caps.can_fire, caps.can_charge)
 					return
 
 				var is_own_cell := cell == unit.grid_pos
@@ -182,14 +223,12 @@ func _handle_left_click(cell: Vector2i) -> void:
 						var caps := _get_attack_capabilities(unit, cell, t_cell)
 						can_fire = can_fire or caps.can_fire
 						can_charge = can_charge or caps.can_charge
-					var can_square := unit.can_form_square() and not unit.in_square
+					var can_square := _can_unit_form_square(unit, is_own_cell)
 					var can_reform := unit.morale_state == UnitActor.MoraleState.DISORDERED
+					_last_hover_preview_cell = Vector2i(-1, -1)
 					board._update_path_preview(cell)
 					board.set_overlay_visibility(false, false, [])
-					if move_attack_targets.is_empty():
-						phase = Phase.MENU_WAIT_CANCEL
-					else:
-						phase = Phase.MENU_ATTACK_WAIT_CANCEL
+					phase = Phase.MENU_WAIT_CANCEL if move_attack_targets.is_empty() else Phase.MENU_ATTACK_WAIT_CANCEL
 					move_menu_requested.emit(unit, cell, can_fire, can_charge, can_square, can_reform)
 					return
 
@@ -201,16 +240,28 @@ func _handle_left_click(cell: Vector2i) -> void:
 			else:
 				cancel_to_idle()
 
+func _can_unit_form_square(unit: UnitActor, is_own_cell: bool = true) -> bool:
+	if unit == null or not is_instance_valid(unit):
+		return false
+	if not is_own_cell or unit.has_moved or unit.in_square:
+		return false
+	if unit.morale_state != UnitActor.MoraleState.STEADY:
+		return false
+	if unit.data == null:
+		return false
+	if "unit_class" in unit.data and unit.data.unit_class != UnitData.UnitClass.INFANTRY:
+		return false
+	if "can_form_square" in unit.data:
+		return bool(unit.data.can_form_square)
+	return true
+
 func _get_attack_capabilities(unit: UnitActor, from_cell: Vector2i, target_cell: Vector2i) -> Dictionary:
 	if unit == null or unit.data == null or not board.in_bounds(from_cell):
 		return {"can_fire": false, "can_charge": false}
 	var dist := absi(target_cell.x - from_cell.x) + absi(target_cell.y - from_cell.y)
 	var in_range := dist >= unit.data.min_attack_range and dist <= unit.data.max_attack_range
-	var is_adjacent := dist == 1
-	return {
-		"can_fire": in_range,
-		"can_charge": is_adjacent,
-	}
+	var can_charge := dist == 1 and not unit.in_square and unit.morale_state != UnitActor.MoraleState.ROUTING
+	return {"can_fire": in_range, "can_charge": can_charge}
 
 # --- Menu Callbacks (called by GameScene) ---
 
@@ -246,9 +297,7 @@ func on_menu_square_pressed() -> void:
 		_return_to_tile_selection()
 		return
 
-	var dest := _resolve_staged_dest(unit)
-	var from := unit.grid_pos
-	if dest != from and not _commit_unit_move(unit, from, dest):
+	if not _can_unit_form_square(unit, true):
 		_resolving_action = false
 		_return_to_tile_selection()
 		return
@@ -293,6 +342,7 @@ func _commit_attack_kind(kind: String) -> void:
 		return
 	_resolving_action = true
 	staged_attack_kind = kind
+	_last_hover_preview_cell = Vector2i(-1, -1)
 
 	var unit := board.selected_unit
 	if unit == null or not is_instance_valid(unit):
@@ -300,31 +350,49 @@ func _commit_attack_kind(kind: String) -> void:
 		_return_to_tile_selection()
 		return
 
-	if phase == Phase.MENU_ATTACK_WAIT_CANCEL and board.in_bounds(staged_target_cell):
-		var enemy := _enemy_at(staged_target_cell)
-		if enemy != null and is_instance_valid(enemy):
-			var launch := staged_launch_cell if board.in_bounds(staged_launch_cell) else unit.grid_pos
-			_execute_move_and_attack(launch, staged_target_cell, enemy, kind)
-			_resolving_action = false
-			return
-		push_warning("[Action] ATTACK bailed: enemy missing at %s" % staged_target_cell)
+	if kind == "CHARGE" and (unit.in_square or unit.morale_state == UnitActor.MoraleState.ROUTING):
+		push_warning("[Action] CHARGE rejected: unit cannot charge in current state")
+		_resolving_action = false
+		_return_to_tile_selection()
+		return
 
-	if board.in_bounds(staged_move_cell):
-		move_attack_targets = board.get_attackable_enemies_from(unit, staged_move_cell)
-		if move_attack_targets.size() == 1:
-			var target_cell := move_attack_targets[0]
-			var enemy := _enemy_at(target_cell)
-			if enemy != null and is_instance_valid(enemy):
-				_execute_move_and_attack(staged_move_cell, target_cell, enemy, kind)
-				_resolving_action = false
-				return
-		if move_attack_targets.size() > 1:
+	var origin := staged_move_cell if board.in_bounds(staged_move_cell) else staged_launch_cell
+	if board.in_bounds(origin):
+		var candidates := board.get_attackable_enemies_from(unit, origin)
+		if kind == "CHARGE":
+			candidates = _filter_adjacent_cells(origin, candidates)
+
+		staged_move_cell = origin
+		move_attack_targets = candidates
+		if not move_attack_targets.is_empty():
 			phase = Phase.PENDING_TARGET_SELECTION
 			board.preview_path.clear()
 			board.set_overlay_visibility(false, false, move_attack_targets)
 			_resolving_action = false
 			return
-		push_warning("[Action] ATTACK bailed: no targets from move_cell %s" % staged_move_cell)
+		push_warning("[Action] %s bailed: no targets from origin %s" % [kind, origin])
+		_resolving_action = false
+		_return_to_tile_selection()
+		return
+
+	if phase == Phase.MENU_ATTACK_WAIT_CANCEL and board.in_bounds(staged_target_cell):
+		var launch := _resolve_launch_cell(unit, staged_target_cell)
+		if kind == "CHARGE" and not _is_adjacent_cell(launch, staged_target_cell):
+			push_warning("[Action] CHARGE rejected: target %s not adjacent to %s" % [staged_target_cell, launch])
+			_resolving_action = false
+			_return_to_tile_selection()
+			return
+		var enemy := _enemy_at(staged_target_cell)
+		if enemy != null and is_instance_valid(enemy):
+			staged_move_cell = launch
+			staged_launch_cell = launch
+			move_attack_targets = [staged_target_cell]
+			phase = Phase.PENDING_TARGET_SELECTION
+			board.preview_path.clear()
+			board.set_overlay_visibility(false, false, move_attack_targets)
+			_resolving_action = false
+			return
+		push_warning("[Action] ATTACK bailed: enemy missing at %s" % staged_target_cell)
 
 	_resolving_action = false
 	_return_to_tile_selection()
@@ -339,20 +407,6 @@ func _resolve_staged_dest(unit: UnitActor) -> Vector2i:
 func on_menu_cancel_or_dismissed() -> void:
 	if _resolving_action:
 		return
-	if phase == Phase.MENU_ATTACK_WAIT_CANCEL and board.in_bounds(staged_target_cell):
-		var enemy := _enemy_at(staged_target_cell)
-		if enemy != null:
-			phase = Phase.ATTACK_DAMAGE_PREVIEW
-			board.set_path_preview_for_target(staged_target_cell, staged_launch_cell)
-			board.set_overlay_visibility(true, true, [])
-			attack_damage_popup_requested.emit(
-				board.selected_unit,
-				staged_target_cell,
-				enemy,
-				staged_launch_cell,
-				staged_attack_kind
-			)
-			return
 	_return_to_tile_selection()
 
 func has_pending_attack() -> bool:
@@ -375,6 +429,7 @@ func cycle_attack_launch_position() -> void:
 		return
 	var idx := candidates.find(staged_launch_cell)
 	staged_launch_cell = candidates[(idx + 1) % candidates.size()]
+	staged_move_cell = staged_launch_cell
 	board.set_path_preview_for_target(staged_target_cell, staged_launch_cell)
 
 func clear_pending_actions() -> void:
@@ -405,6 +460,7 @@ func _clear_staging() -> void:
 	staged_launch_cell = Vector2i(-1, -1)
 	staged_attack_kind = "FIRE"
 	move_attack_targets.clear()
+	_last_hover_preview_cell = Vector2i(-1, -1)
 
 func _execute_move_and_finish(unit: UnitActor, dest: Vector2i) -> void:
 	if unit == null or not is_instance_valid(unit):

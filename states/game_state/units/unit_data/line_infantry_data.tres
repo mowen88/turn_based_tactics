@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnitData" format=3 uid="uid://b2v10ox6gci5t"]
+
+[ext_resource type="Script" uid="uid://ceyptlymrwt5w" path="res://states/game_state/units/unit_data/unit_data.gd" id="1_ch5iy"]
+[ext_resource type="SpriteFrames" uid="uid://d4cnpr6moy5qi" path="res://assets/game_sprites/british/spritesheet_data/line_infantry_frames.tres" id="2_h4rbv"]
+
+[resource]
+script = ExtResource("1_ch5iy")
+id = &"line_infantry"
+move_range = 4
+max_attack_range = 2
+can_form_square = true
+sprite_frames = ExtResource("2_h4rbv")
+metadata/_custom_type_script = "uid://ceyptlymrwt5w"

@@ -4,4 +4,6 @@
 
 [resource]
 script = ExtResource("1_75uxf")
+charge_base_chance_infantry = 0.35
+charge_disordered_bonus = 0.15
 metadata/_custom_type_script = "uid://cromqlxxoowg"
